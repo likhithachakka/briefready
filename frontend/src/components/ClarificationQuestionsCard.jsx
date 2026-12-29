@@ -85,9 +85,16 @@ export default function ClarificationQuestionsCard({
                         aria-label={`Edit ${priority} priority question`}
                         className="editable-input text-sm font-medium text-slate-900 resize-none"
                       />
-                      <p className="text-xs text-slate-500 px-2 mt-0.5">
-                        Why ask: {q.reason}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2 px-2 mt-0.5">
+                        {q.related_to && (
+                          <span className="inline-block text-[11px] font-medium text-brand-700 bg-brand-50 border border-brand-100 rounded px-1.5 py-0.5">
+                            Addresses: {q.related_to}
+                          </span>
+                        )}
+                        <p className="text-xs text-slate-500">
+                          Why ask: {q.reason}
+                        </p>
+                      </div>
                     </li>
                   ))}
                 </ul>

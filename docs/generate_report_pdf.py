@@ -358,18 +358,18 @@ def build_pdf(output_path: str) -> None:
     story.append(Paragraph("8. Testing & Verification Status", h1))
     story.append(
         Paragraph(
-            "All automated unit, API, frontend build, <b>and live Google Gemini API tests across all 5 freelance categories</b> "
-            "were executed and passed with <b>100.0% exact-quote integrity</b> and zero JSON repairs required. During live testing, "
-            "automatic 503 fallback seamlessly switched two requests to <code>gemini-3.1-flash-lite</code> with zero user errors.",
+            "All automated backend (<b>32/32</b>), frontend (<b>7/7</b>), production build, Docker image build, and <b>7 live Google Gemini API tests</b> "
+            "(5 vague categories + detailed brief + prompt-injection test) passed with <b>100.0% exact-quote match rate (19/19)</b>, "
+            "<b>96.7% question traceability (29/30)</b>, zero JSON repairs, and automatic 503 fallback resilience.",
             body,
         )
     )
     test_rows = [
         [Paragraph("Suite", tbl_head), Paragraph("Coverage", tbl_head), Paragraph("Result", tbl_head)],
-        [Paragraph("backend/tests/test_validator.py", tbl_text), Paragraph("Exact quote matching, fabricated objective/requirement/responsibility downgrading, canonical missing status, deliverable reclassification, priority sorting, integrity score.", tbl_text), Paragraph("3/3 Passed", tbl_text)],
-        [Paragraph("backend/tests/test_api.py", tbl_text), Paragraph("5 project categories, input bounds, missing API key (503), prompt-injection escaping, JSON repair retry, double-failure 502, rate-limit 429, 503/504 fallback switching, blank env config safety.", tbl_text), Paragraph("19/19 Passed", tbl_text)],
-        [Paragraph("Frontend Build (Vite)", tbl_text), Paragraph("Production JS/CSS compilation, Tailwind purge, React module bundling.", tbl_text), Paragraph("Passed (1.77s)", tbl_text)],
-        [Paragraph("Live Gemini API (5 Briefs)", tbl_text), Paragraph("E-commerce (1/1), Mobile App (1/1), Graphic Design (3/3), Video Editing (2/2), Digital Marketing (1/1) — all 100.0% quote integrity, 0 JSON repairs.", tbl_text), Paragraph("5/5 Passed", tbl_text)],
+        [Paragraph("backend/tests/test_validator.py", tbl_text), Paragraph("Exact/normalized/case quote checks, stopword rejection, downgrades, Rule 6 collision, overlap notes, dedup, missing baseline, strict deliverables, question traceability.", tbl_text), Paragraph("8/8 Passed", tbl_text)],
+        [Paragraph("backend/tests/test_api.py", tbl_text), Paragraph("5 categories, bounds, null-byte check, missing key (503), delimiter escaping, JSON repair, 502/429/503/504 fallback + backoff, auth scrubbing, security headers, env safety.", tbl_text), Paragraph("24/24 Passed", tbl_text)],
+        [Paragraph("frontend (node --test & build)", tbl_text), Paragraph("7 unit tests for copy formatters, related_to tags, checklist marks & card-to-brief sync; Vite production build.", tbl_text), Paragraph("7/7 & Built (1.83s)", tbl_text)],
+        [Paragraph("Live Gemini API (7 Briefs)", tbl_text), Paragraph("5 vague categories + detailed brief + prompt injection — 100.0% quote match (19/19), 96.7% linked Qs (29/30), 0 repairs, injection blocked.", tbl_text), Paragraph("7/7 Passed", tbl_text)],
     ]
     story.append(make_table(test_rows, [48 * mm, 94 * mm, 32 * mm]))
 

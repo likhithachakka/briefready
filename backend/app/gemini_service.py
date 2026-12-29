@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Tuple
 
 from pydantic import ValidationError
@@ -19,6 +20,8 @@ from pydantic import ValidationError
 from app.config import Settings
 from app.prompts import SYSTEM_INSTRUCTION, build_repair_prompt, build_user_prompt
 from app.schemas import GeminiBriefAnalysis
+
+TRANSIENT_503_BACKOFF_SECONDS = 0.8
 
 
 class BriefReadyServiceError(Exception):
@@ -111,8 +114,14 @@ def _map_sdk_exception(exc: Exception) -> BriefReadyServiceError:
 
 
 def _generate_with_fallback(client, candidates: list[str], prompt: str, config):
-    """Try candidate Gemini models, falling back on transient 503/504 errors."""
+    """Try candidate Gemini models, falling back on transient 503/504 errors.
+
+    If every candidate returns a transient 503 capacity error on the first pass,
+    waits briefly once and retries the primary fast candidate to absorb short spikes.
+    """
     last_exc: Exception | None = None
+    saw_only_503 = True
+
     for candidate in candidates:
         try:
             response = client.models.generate_content(
@@ -123,9 +132,25 @@ def _generate_with_fallback(client, candidates: list[str], prompt: str, config):
             return response, candidate
         except Exception as exc:
             last_exc = exc
-            if _is_transient_capacity_error(exc) or _is_timeout_error(exc):
+            if _is_transient_capacity_error(exc):
+                continue
+            if _is_timeout_error(exc):
+                saw_only_503 = False
                 continue
             raise _map_sdk_exception(exc) from exc
+
+    if saw_only_503 and candidates and last_exc is not None:
+        time.sleep(TRANSIENT_503_BACKOFF_SECONDS)
+        try:
+            response = client.models.generate_content(
+                model=candidates[0],
+                contents=prompt,
+                config=config,
+            )
+            return response, candidates[0]
+        except Exception as exc:
+            last_exc = exc
+
     raise _map_sdk_exception(last_exc or RuntimeError("AI service unavailable"))
 
 

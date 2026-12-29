@@ -1,5 +1,5 @@
 import React from "react";
-import { FileCheck2 } from "lucide-react";
+import { FileCheck2, RefreshCw } from "lucide-react";
 import CopyButton from "./CopyButton";
 import { formatCompleteProjectBrief } from "../utils/formatters";
 
@@ -18,6 +18,7 @@ export default function ProjectBriefCard({
   analysis,
   onUpdateOverview,
   onUpdateListSection,
+  onSyncFromCards,
   onCopied,
 }) {
   const brief = analysis.draft_project_brief;
@@ -38,14 +39,28 @@ export default function ProjectBriefCard({
             </p>
           </div>
         </div>
-        <CopyButton
-          id="copy-complete-brief-btn"
-          label="Copy Complete Brief"
-          variant="primary"
-          size="md"
-          getText={() => formatCompleteProjectBrief(analysis)}
-          onCopied={onCopied}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {onSyncFromCards && (
+            <button
+              id="sync-brief-btn"
+              type="button"
+              onClick={onSyncFromCards}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-lg px-3 py-2 transition-colors"
+              title="Rebuild sections 2–8 from your current edits above"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Sync from edited cards
+            </button>
+          )}
+          <CopyButton
+            id="copy-complete-brief-btn"
+            label="Copy Complete Brief"
+            variant="primary"
+            size="md"
+            getText={() => formatCompleteProjectBrief(analysis)}
+            onCopied={onCopied}
+          />
+        </div>
       </div>
 
       <div className="space-y-4">

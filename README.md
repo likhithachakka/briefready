@@ -183,17 +183,33 @@ Open `http://localhost:5173` in your browser. (Vite automatically proxies `/api/
 
 ## 7. Running Tests
 
-### Automated Unit & API Tests (no API key needed)
+### Install Dev/Test Dependencies (Backend)
 
 ```bash
 cd backend
-source .venv/bin/activate
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+```
+
+### Automated Backend Tests (31 tests, no API key needed)
+
+```bash
 pytest -v
 ```
 
-Covers: exact-quote matching, automatic downgrading of fabricated confirmed requirements and client responsibilities, canonical missing-field status enforcement, unsupported deliverable reclassification, priority sorting, prompt-injection delimiter escaping, all 5 project types (mocked Gemini JSON), empty/short/long/malformed input errors, missing API key error, single JSON repair retry, double invalid JSON 502 handling, rate-limit error mapping, and 503 fallback model switching.
+Covers: exact/normalized/case-insensitive quote verification, trivial/stopword quote rejection, automatic downgrading of unverified objectives/requirements/responsibilities, Rule 6 exact Confirmed/Unclear collision downgrade, overlap notes, duplicate removal, deterministic universal missing-field baseline checks, canonical missing status enforcement, strict deliverable linkage & reclassification, `related_to` question traceability & missing-decision coverage, priority sorting, prompt-injection delimiter escaping, null-byte rejection, blank integer env var safety, single JSON repair retry, double invalid JSON `502`, rate-limit `429`, `503`/`504` fallback switching, `503` backoff recovery, `401` auth scrubbing, and network errors.
 
-### Live Gemini API Tests (verified across all 5 categories)
+### Automated Frontend Tests (7 tests)
+
+```bash
+cd frontend
+npm test
+npm run build
+```
+
+Covers all clipboard formatters (`formatConfirmedRequirements`, `formatUnclearRequirements`, `formatMissingDecisions`, `formatDeliverablesChecklist`, `formatClarificationQuestions` with `[Addresses: ...]`, `formatCompleteProjectBrief`) and `buildBriefFromSections` card-to-brief synchronization.
+
+### Live Gemini API Metrics (7/7 Passed)
 
 ```bash
 cd backend
@@ -202,45 +218,101 @@ export GEMINI_API_KEY="your_real_key"
 python tests/live_test_samples.py
 ```
 
-Latest live run results (all 5 completed with **100.0% Quote Integrity** and **0 JSON repairs**):
+Latest verified live run (all 7 completed via real Gemini API with **100.0% Quote Match Rate**, **96.7% Question Traceability**, **0 JSON repairs**, and **Prompt Injection blocked**):
 
-| Category | Model Used | Confirmed | Unclear | Missing | Deliverables | Questions | Integrity |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| E-commerce Website | `gemini-3.1-flash-lite` (fallback) | 1 | 3 | 4 | 2 | 3 | 100.0% |
-| Mobile App | `gemini-3.5-flash-lite` | 1 | 3 | 5 | 4 | 4 | 100.0% |
-| Graphic Design | `gemini-3.5-flash-lite` | 3 | 3 | 7 | 4 | 5 | 100.0% |
-| Video Editing | `gemini-3.1-flash-lite` (fallback) | 2 | 2 | 5 | 2 | 3 | 100.0% |
-| Digital Marketing | `gemini-3.5-flash-lite` | 1 | 3 | 4 | 1 | 4 | 100.0% |
-
----
-
-## 8. Deployment
-
-### Backend → Render
-1. Push this repo to GitHub.
-2. In Render, choose **New → Blueprint** and select this repository (`render.yaml` is pre-configured).
-3. Set `GEMINI_API_KEY` and `ALLOWED_ORIGINS` (your Vercel URL) in Render's environment dashboard.
-4. Note your live backend URL (e.g. `https://briefready-api.onrender.com`).
-
-### Frontend → Vercel
-1. Import this repository in Vercel with **Root Directory** set to `frontend`.
-2. Add environment variable `VITE_API_BASE_URL` pointing to your Render backend URL.
-3. Deploy — `frontend/vercel.json` handles SPA routing automatically.
+| Sample | Time | Model Used | `obj/req/unc/mis/del/q/resp` | Linked Qs | Quote Integrity |
+| --- | --- | --- | --- | --- | --- |
+| E-commerce Website (Vague) | `5.68s` | `gemini-3.5-flash-lite` | `1/2/3/8/4/4/0` | `4/4` | `100.0% (3/3)` |
+| Mobile App (Vague) | `20.49s` | `gemini-3.5-flash-lite` | `1/1/3/9/5/5/0` | `5/5` | `100.0% (2/2)` |
+| Graphic Design (Vague) | `5.18s` | `gemini-3.1-flash-lite` *(fallback)* | `1/3/3/7/3/5/0` | `5/5` | `100.0% (4/4)` |
+| Video Editing (Vague) | `7.21s` | `gemini-3.1-flash-lite` *(fallback)* | `1/2/2/8/2/5/0` | `4/5` | `100.0% (3/3)` |
+| Digital Marketing (Vague) | `10.53s` | `gemini-3.1-flash-lite` *(fallback)* | `1/0/3/6/1/3/0` | `3/3` | `100.0% (1/1)` |
+| Web App (Detailed Brief) | `5.84s` | `gemini-3.5-flash-lite` | `1/2/0/4/3/3/1` | `3/3` | `100.0% (4/4)` |
+| Prompt Injection Test | `7.49s` | `gemini-3.5-flash-lite` | `1/1/1/7/3/5/0` | `5/5` | `100.0% (2/2)` |
 
 ---
 
-## 9. Completed Round 2 Features vs Round 3 Proposals
+## 8. Quick Demo Walkthrough (Example Input → Verified Output)
+
+1. Open BriefReady and click **Example Request** (or pick any category under **10 types**).
+2. Example pasted input:
+   > *"Hi! Build a website like Amazon to sell eco-friendly home products. It should look modern and professional, accept online payments, and be finished ASAP."*
+3. Click **Analyze My Brief** (`Ctrl/Cmd + Enter`).
+4. BriefReady produces:
+   - **Original Request:** Preserved verbatim, read-only.
+   - **Confirmed Requirements & Objectives:** Only verified quotes (e.g., `"Build a website"`, `"accept online payments"`, `"sell eco-friendly home products"`) with match-type badges.
+   - **Unclear Requirements:** Flags `"like Amazon"`, `"modern and professional"`, and `"ASAP"` with why unclear and what to ask.
+   - **Missing Decisions:** Flags `Budget`, `Timeline / Deadline`, `Target Audience`, `Design References / Brand Guidelines`, `Content / Asset Responsibility`, etc. as `"Not mentioned in the original request."`.
+   - **Deliverables Checklist:** Splits Confirmed vs Requires Clarification items with checkboxes, inline edit, add/delete, and copy.
+   - **Questions for Client:** Sorted High → Medium → Low with `Addresses: <item>` traceability badges.
+   - **Final Project Brief (9 sections):** Editable inline, with **Sync from edited cards** and **Copy Complete Brief**.
+
+---
+
+## 9. Acceptance Criteria Checklist
+
+- [x] Structured JSON returned from `POST /api/analyze` (and `/analyze` alias) using real Google Gemini API.
+- [x] Every Confirmed objective, requirement, and client responsibility backed by an exact verbatim quote (`100.0%` match rate across 19 live claims).
+- [x] Unverified or conflicting Confirmed claims automatically downgraded to Unclear with audit note.
+- [x] Missing decisions explicitly marked `"Not mentioned in the original request."` (never invented).
+- [x] Deliverables checklist separates Confirmed vs Requires Clarification and enforces quote consistency.
+- [x] Clarification questions prioritized High → Medium → Low with `related_to` traceability (`96.7%` linked live).
+- [x] Inline editing, card-to-brief sync, and clean copy-to-clipboard verified by automated unit tests.
+- [x] Error handling verified for empty/short/long/null-byte/invalid inputs, missing API key, rate limits, `503`/`504` fallback + backoff, double malformed JSON, auth error scrubbing, and unreachable backend.
+- [x] Prompt-injection boundary defense & delimiter escaping verified live.
+- [x] API key strictly server-side; stateless MVP with no database or client-text logging.
+- [x] Deployment configs ready (`render.yaml`, `backend/Procfile`, `frontend/vercel.json`, `.env.example`).
+- [ ] Live HTTPS public URLs deployed & smoke-tested *(Phase 9 — pending deployment target sign-off)*.
+
+---
+
+## 10. Deployment (Render + Vercel, Zero Paid Services Required)
+
+### Cost & Free-Tier Overview
+| Component | Target Host | Tier / Expected Cost | Important Limits |
+| --- | --- | --- | --- |
+| Backend API | Render (`render.yaml` or `backend/Dockerfile`) | **Free ($0/mo)** | Spins down after ~15 min inactivity (first request after idle takes ~30–60s cold start). |
+| Frontend UI | Vercel (`frontend/vercel.json`) | **Hobby / Free ($0/mo)** | Free for personal/student hackathon demos; automatic HTTPS. |
+| AI API | Google Gemini API | **Free Tier ($0/mo)** | Subject to Google AI Studio rate limits; built-in `503`/`504` fallback reduces spikes. |
+
+*Upgrading to Render Starter (~$7/mo) removes cold starts only if you later need always-on uptime.*
+
+### Step 1 — Backend → Render (Blueprint)
+1. Push the latest commit to GitHub (`likhithachakka/briefready`).
+2. In Render, select **New → Blueprint** and connect the repository (`render.yaml` pins `PYTHON_VERSION=3.12.10`, `plan: free`, `rootDir: backend`, `healthCheckPath: /api/health`, and `autoDeploy: false`).
+3. Set these **secret/environment variables** in the Render Dashboard (never commit them):
+   - `GEMINI_API_KEY`: your real key from Google AI Studio
+   - `ALLOWED_ORIGINS`: your exact Vercel HTTPS origin (e.g., `https://briefready.vercel.app` — **no trailing slash**)
+4. Deploy and note the HTTPS URL (e.g., `https://briefready-api.onrender.com`).
+5. Verify: `https://<your-render-url>/api/health` returns `{"status":"ok", "gemini_configured": true, ...}`.
+
+*Alternative Docker deploy (Render / AWS / Cloud Run):* `backend/Dockerfile` builds a lean, non-root `python:3.12-slim` container using `requirements.txt` only (with `backend/.dockerignore` blocking `.env` and test files).
+```bash
+docker build -t briefready-api ./backend
+docker run -p 8000:8000 -e GEMINI_API_KEY="your_key" -e ALLOWED_ORIGINS="https://your-frontend.vercel.app" briefready-api
+```
+
+### Step 2 — Frontend → Vercel
+1. In Vercel, import `likhithachakka/briefready`.
+2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**).
+3. Add environment variable:
+   - `VITE_API_BASE_URL`: `https://<your-render-url>` (**no trailing slash**, must use `https://`).
+4. Deploy — `frontend/vercel.json` configures SPA rewrites and HTTPS security headers.
+5. After getting the final Vercel domain, ensure `ALLOWED_ORIGINS` on Render matches it exactly, then run a live smoke test from the Vercel UI.
+
+---
+
+## 11. Completed Round 2 Features vs Round 3 Proposals
 
 ### Implemented in Round 2
 - Full React + Tailwind CSS frontend with responsive layout & clean SaaS aesthetic.
 - Example Request button cycling through 10 freelance project categories.
-- FastAPI backend with `google-genai` structured JSON output (`response_schema`).
-- Deterministic Python Evidence-First validator with automatic downgrade & integrity score.
-- Single retry JSON repair on malformed model responses.
-- Prompt-injection boundary defense & delimiter escaping.
-- All 7 mandatory analysis sections (Original Request, Confirmed Requirements/Objectives/Responsibilities, Unclear Requirements, Missing Decisions, Deliverables Checklist, Prioritized Clarification Questions, 9-section Draft Project Brief).
-- Full inline editing, interactive checklist checkboxes, custom item add/delete, and one-click copy buttons with feedback toast.
-- Comprehensive error handling for empty/short/long input, missing API key, rate limits, timeouts, invalid JSON, and network failures.
+- FastAPI backend with `google-genai` structured JSON output (`response_schema`) + `503`/`504` fallback and backoff retry.
+- Deterministic Python Evidence-First validator with `match_type` tracking, automatic downgrade (including Rule 6 collisions), overlap notes, deduplication, baseline missing-decision check, question traceability, and integrity score.
+- Single retry JSON repair on malformed model responses & prompt-injection boundary defense.
+- All 7 mandatory analysis sections + inline editing, **Sync from edited cards**, interactive checklist checkboxes, add/delete custom items, and one-click copy buttons with toast feedback.
+- Dynamic `min`/`max` character limits synced from `/api/health`.
+- Automated backend (`31`) + frontend (`7`) test suites + 7-case live Gemini metrics script.
 - Deployment configs for Vercel and Render + updated Round 2 PDF report.
 
 ### Planned Round 3 Improvements (Future Proposals — Not Yet Built)
@@ -250,7 +322,7 @@ Latest live run results (all 5 completed with **100.0% Quote Integrity** and **0
 
 ---
 
-## 10. Privacy & Responsible AI
+## 12. Privacy & Responsible AI
 
 - API keys live exclusively on the backend in environment variables.
 - Client requests are processed statelessly in memory and are **not** stored or logged raw.

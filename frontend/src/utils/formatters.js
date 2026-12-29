@@ -117,7 +117,8 @@ export function formatClarificationQuestions(questions = []) {
     if (group.length > 0) {
       lines.push(`${priority} Priority:`);
       group.forEach((q, idx) => {
-        lines.push(`${idx + 1}. ${q.question}`);
+        const ref = q.related_to ? ` [Addresses: ${q.related_to}]` : "";
+        lines.push(`${idx + 1}. ${q.question}${ref}`);
         if (q.reason) {
           lines.push(`   Context: ${q.reason}`);
         }
@@ -180,4 +181,37 @@ export function formatCompleteProjectBrief(analysis) {
   ];
 
   return parts.join("\n");
+}
+
+/**
+ * Rebuild draft_project_brief list sections from the user's currently edited cards,
+ * preserving project_overview and scope_limitations.
+ */
+export function buildBriefFromSections(analysis) {
+  const prev = analysis.draft_project_brief;
+  return {
+    ...prev,
+    confirmed_objectives: (analysis.confirmed_objectives || []).map(
+      (o) => `${o.objective} ("${o.evidence_quote}")`
+    ),
+    confirmed_requirements: (analysis.confirmed_requirements || []).map(
+      (r) => `${r.requirement} ("${r.evidence_quote}")`
+    ),
+    unclear_requirements: (analysis.unclear_requirements || []).map(
+      (u) => `${u.term_or_phrase} — ${u.needs_clarification}`
+    ),
+    missing_decisions: (analysis.missing_decisions || []).map(
+      (m) => `${m.decision_area}: ${m.status}`
+    ),
+    expected_deliverables: (analysis.deliverables_checklist || []).map(
+      (d) =>
+        `[${d.status === "Confirmed" ? "Confirmed" : "Pending Clarification"}] ${d.item}`
+    ),
+    client_responsibilities: (analysis.client_responsibilities || []).map(
+      (r) => `${r.responsibility} ("${r.evidence_quote}")`
+    ),
+    pending_clarifications: (analysis.clarification_questions || [])
+      .filter((q) => q.priority === "High" || q.priority === "Medium")
+      .map((q) => `[${q.priority}] ${q.question}`),
+  };
 }

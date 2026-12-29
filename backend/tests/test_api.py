@@ -343,3 +343,83 @@ def test_blank_int_env_vars_do_not_crash(monkeypatch):
     assert cfg.min_brief_length == 15
     assert cfg.max_brief_length == 15000
     assert cfg.gemini_timeout_seconds == 45
+
+
+def test_null_byte_input_rejected_safely():
+    resp = client.post(
+        "/api/analyze",
+        json={"client_message": "Build a website \x00 for my bakery."},
+    )
+    assert resp.status_code == 400
+    assert resp.json()["code"] == "INVALID_REQUEST"
+
+
+def test_503_backoff_recovers_on_primary_retry(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-placeholder-not-real")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-3.1-flash-lite")
+    message = "Create a modern website for my dental clinic with online appointment booking."
+    valid_payload = _sample_gemini_payload(
+        "Website Development",
+        "online appointment booking",
+        "modern website",
+        "Online appointment booking",
+    )
+
+    with patch("app.gemini_service.time.sleep") as mock_sleep, patch(
+        "google.genai.Client"
+    ) as mock_client_cls:
+        mock_client = mock_client_cls.return_value
+        mock_client.models.generate_content.side_effect = [
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            SimpleNamespace(text=json.dumps(valid_payload)),
+        ]
+        resp = client.post("/api/analyze", json={"client_message": message})
+
+    assert resp.status_code == 200
+    assert mock_sleep.call_count == 1
+    assert resp.json()["verification_summary"]["model_used"] == "gemini-3.5-flash-lite"
+
+
+def test_auth_error_never_leaks_api_key(monkeypatch):
+    fake_secret = "AIzaSyFakeSecretValueForUnitTestOnly12345"
+    monkeypatch.setenv("GEMINI_API_KEY", fake_secret)
+    message = "Create a modern website for my dental clinic with online appointment booking."
+
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = mock_client_cls.return_value
+        mock_client.models.generate_content.side_effect = RuntimeError(
+            f"401 API_KEY_INVALID for key {fake_secret}"
+        )
+        resp = client.post("/api/analyze", json={"client_message": message})
+
+    assert resp.status_code == 502
+    assert resp.json()["code"] == "API_AUTH_ERROR"
+    assert fake_secret not in resp.text
+
+
+def test_network_error_mapped_cleanly(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-placeholder-not-real")
+    message = "Create a modern website for my dental clinic with online appointment booking."
+
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = mock_client_cls.return_value
+        mock_client.models.generate_content.side_effect = ConnectionError(
+            "DNS connection reset"
+        )
+        resp = client.post("/api/analyze", json={"client_message": message})
+
+    assert resp.status_code == 502
+    assert resp.json()["code"] == "NETWORK_ERROR"
+
+
+def test_security_headers_and_no_store():
+    h = client.get("/api/health")
+    assert h.headers["x-content-type-options"] == "nosniff"
+    assert h.headers["x-frame-options"] == "DENY"
+    assert h.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+
+    r = client.post("/api/analyze", json={"client_message": "   "})
+    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["x-content-type-options"] == "nosniff"

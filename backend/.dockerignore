@@ -1,0 +1,14 @@
+# Never bake secrets or local dev artifacts into the container image
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+requirements-dev.txt
+.git/
+.gitignore
+*.md

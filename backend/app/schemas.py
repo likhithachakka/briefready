@@ -11,7 +11,7 @@ Two separate response models are intentionally used:
 from __future__ import annotations
 
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 PriorityLevel = Literal["High", "Medium", "Low"]
@@ -30,6 +30,13 @@ class AnalyzeRequest(BaseModel):
         ...,
         description="The raw, unmodified client project request.",
     )
+
+    @field_validator("client_message")
+    @classmethod
+    def reject_null_bytes(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("Client request must contain plain text without null bytes.")
+        return value
 
 
 # ---------------------------------------------------------------------------
@@ -122,6 +129,10 @@ class RawClarificationQuestion(BaseModel):
     reason: str = Field(
         ...,
         description="Specific ambiguity or missing decision in this request that triggered the question.",
+    )
+    related_to: str | None = Field(
+        default=None,
+        description="Short label of the specific unclear phrase or missing decision this question addresses.",
     )
 
 
@@ -227,11 +238,15 @@ class GeminiBriefAnalysis(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+QuoteMatchType = Literal["exact", "normalized", "case_insensitive", "unmatched"]
+
+
 class ValidatedObjective(BaseModel):
     id: str
     objective: str
     evidence_quote: str
     evidence_verified: bool
+    match_type: QuoteMatchType | None = None
 
 
 class ValidatedConfirmedRequirement(BaseModel):
@@ -240,6 +255,7 @@ class ValidatedConfirmedRequirement(BaseModel):
     evidence_quote: str
     explanation: str
     evidence_verified: bool = True
+    match_type: QuoteMatchType | None = None
 
 
 class ValidatedUnclearRequirement(BaseModel):
@@ -274,6 +290,7 @@ class ValidatedClarificationQuestion(BaseModel):
     priority: PriorityLevel
     question: str
     reason: str
+    related_to: str | None = None
 
 
 class ValidatedClientResponsibility(BaseModel):
@@ -281,6 +298,7 @@ class ValidatedClientResponsibility(BaseModel):
     responsibility: str
     evidence_quote: str
     evidence_verified: bool
+    match_type: QuoteMatchType | None = None
 
 
 class VerificationSummary(BaseModel):

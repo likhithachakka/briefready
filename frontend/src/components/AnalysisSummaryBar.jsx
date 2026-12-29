@@ -16,18 +16,23 @@ export default function AnalysisSummaryBar({ analysis }) {
             </span>
             <span
               className={`inline-flex items-center gap-1 text-xs font-semibold rounded-md px-2 py-0.5 border ${
-                perfect
-                  ? "text-emerald-800 bg-emerald-50 border-emerald-200"
-                  : "text-amber-900 bg-amber-50 border-amber-200"
+                vs.total_confirmed_checked === 0
+                  ? "text-slate-700 bg-slate-100 border-slate-200"
+                  : perfect
+                    ? "text-emerald-800 bg-emerald-50 border-emerald-200"
+                    : "text-amber-900 bg-amber-50 border-amber-200"
               }`}
             >
-              {perfect ? (
+              {perfect && vs.total_confirmed_checked > 0 ? (
                 <ShieldCheck className="w-3.5 h-3.5" />
+              ) : vs.total_confirmed_checked === 0 ? (
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
               ) : (
                 <AlertTriangle className="w-3.5 h-3.5" />
               )}
-              Quote Integrity: {vs.evidence_integrity_score}% ({vs.verified_confirmed_count}/
-              {vs.total_confirmed_checked} verified)
+              {vs.total_confirmed_checked === 0
+                ? "Quote Check: No confirmed claims to verify"
+                : `Quote Integrity: ${vs.evidence_integrity_score}% (${vs.verified_confirmed_count}/${vs.total_confirmed_checked} verified)`}
             </span>
           </div>
           <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">

@@ -90,8 +90,19 @@ export default function ConfirmedRequirementsCard({
                     className="editable-input text-sm font-semibold"
                   />
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 shrink-0">
-                  Quote Verified
+                <span
+                  className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 shrink-0"
+                  title={
+                    req.match_type
+                      ? `Evidence quote verification method: ${req.match_type}`
+                      : "Verbatim quote verified"
+                  }
+                >
+                  {req.match_type === "normalized"
+                    ? "Verified (Normalized)"
+                    : req.match_type === "case_insensitive"
+                      ? "Verified (Case Match)"
+                      : "Quote Verified"}
                 </span>
               </div>
 

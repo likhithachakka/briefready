@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import { ArrowRight, RotateCcw, Sparkles, ChevronDown } from "lucide-react";
 import { EXAMPLE_REQUESTS } from "../data/exampleRequests";
 
-const MIN_CHARS = 15;
-const MAX_CHARS = 15000;
+const DEFAULT_MIN_CHARS = 15;
+const DEFAULT_MAX_CHARS = 15000;
 
 export default function BriefInput({
   value,
@@ -11,13 +11,15 @@ export default function BriefInput({
   onAnalyze,
   onClear,
   isLoading,
+  minChars = DEFAULT_MIN_CHARS,
+  maxChars = DEFAULT_MAX_CHARS,
 }) {
   const [exampleIndex, setExampleIndex] = useState(0);
   const [showExamples, setShowExamples] = useState(false);
 
   const length = value.trim().length;
-  const isTooLong = length > MAX_CHARS;
-  const canAnalyze = !isLoading && length >= MIN_CHARS && !isTooLong;
+  const isTooLong = length > maxChars;
+  const canAnalyze = !isLoading && length >= minChars && !isTooLong;
 
   const handleLoadNextExample = () => {
     const sample = EXAMPLE_REQUESTS[exampleIndex % EXAMPLE_REQUESTS.length];
@@ -113,16 +115,16 @@ export default function BriefInput({
             className={`font-mono ${
               isTooLong
                 ? "text-rose-600 font-semibold"
-                : length > 0 && length < MIN_CHARS
+                : length > 0 && length < minChars
                   ? "text-amber-700"
                   : "text-slate-500"
             }`}
           >
-            {length.toLocaleString()} / {MAX_CHARS.toLocaleString()} chars
+            {length.toLocaleString()} / {maxChars.toLocaleString()} chars
           </span>
-          {length > 0 && length < MIN_CHARS && (
+          {length > 0 && length < minChars && (
             <span className="text-amber-700">
-              Add {MIN_CHARS - length} more character{MIN_CHARS - length === 1 ? "" : "s"}
+              Add {minChars - length} more character{minChars - length === 1 ? "" : "s"}
             </span>
           )}
           <span className="text-slate-400 hidden sm:inline">

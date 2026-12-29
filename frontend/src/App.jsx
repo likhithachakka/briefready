@@ -13,6 +13,7 @@ import DeliverablesChecklistCard from "./components/DeliverablesChecklistCard";
 import ClarificationQuestionsCard from "./components/ClarificationQuestionsCard";
 import ProjectBriefCard from "./components/ProjectBriefCard";
 import { analyzeClientBrief, checkBackendHealth } from "./services/api";
+import { buildBriefFromSections } from "./utils/formatters";
 
 export default function App() {
   const [clientText, setClientText] = useState("");
@@ -21,6 +22,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [backendStatus, setBackendStatus] = useState("checking");
+  const [briefLimits, setBriefLimits] = useState({ min: 15, max: 15000 });
   const [toast, setToast] = useState("");
 
   const resultsRef = useRef(null);
@@ -32,6 +34,15 @@ export default function App() {
       .then((info) => {
         if (!active) return;
         setBackendStatus(info.gemini_configured ? "ready" : "missing_key");
+        if (
+          Number.isInteger(info.min_brief_length) &&
+          Number.isInteger(info.max_brief_length)
+        ) {
+          setBriefLimits({
+            min: info.min_brief_length,
+            max: info.max_brief_length,
+          });
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -221,6 +232,8 @@ export default function App() {
           onAnalyze={handleAnalyze}
           onClear={handleClear}
           isLoading={isLoading}
+          minChars={briefLimits.min}
+          maxChars={briefLimits.max}
         />
 
         {/* Quick 3-point differentiator strip before results */}
@@ -262,7 +275,7 @@ export default function App() {
             message={error.message}
             code={error.code}
             onDismiss={() => setError(null)}
-            onRetry={clientText.trim().length >= 15 ? handleAnalyze : null}
+            onRetry={clientText.trim().length >= briefLimits.min ? handleAnalyze : null}
           />
         )}
 
@@ -320,6 +333,13 @@ export default function App() {
               analysis={analysis}
               onUpdateOverview={updateBriefOverview}
               onUpdateListSection={updateBriefListSection}
+              onSyncFromCards={() => {
+                setAnalysis((prev) => ({
+                  ...prev,
+                  draft_project_brief: buildBriefFromSections(prev),
+                }));
+                showToast("Brief synced from edited cards");
+              }}
               onCopied={showToast}
             />
           </div>

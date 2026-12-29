@@ -277,13 +277,13 @@ Latest verified live run (all 7 completed via real Gemini API with **100.0% Quot
 
 *Upgrading to Render Starter (~$7/mo) removes cold starts only if you later need always-on uptime.*
 
-### Step 1 — Backend → Render (Blueprint)
-1. Push the latest commit to GitHub (`likhithachakka/briefready`).
-2. In Render, select **New → Blueprint** and connect the repository (`render.yaml` pins `PYTHON_VERSION=3.12.10`, `plan: free`, `rootDir: backend`, `healthCheckPath: /api/health`, and `autoDeploy: false`).
-3. Set these **secret/environment variables** in the Render Dashboard (never commit them):
-   - `GEMINI_API_KEY`: your real key from Google AI Studio
-   - `ALLOWED_ORIGINS`: your exact Vercel HTTPS origin (e.g., `https://briefready.vercel.app` — **no trailing slash**)
-4. Deploy and note the HTTPS URL (e.g., `https://briefready-api.onrender.com`).
+### Step 1 — Backend → Render (Blueprint + Auto-Deploy)
+1. In Render, sign in with GitHub and select **New → Blueprint**.
+2. Connect `likhithachakka/briefready` (`render.yaml` sets `branch: main`, `plan: free`, `rootDir: backend`, `PYTHON_VERSION=3.12.10`, `healthCheckPath: /api/health`, and `autoDeployTrigger: commit`).
+3. When prompted, provide the external env vars (kept secret inside Render, never in GitHub):
+   - `GEMINI_API_KEY`: your Google AI Studio API key
+   - `ALLOWED_ORIGINS`: placeholder initially (e.g., `http://localhost:5173`), then update to your exact Vercel HTTPS URL (e.g., `https://your-project.vercel.app`, **no trailing slash**) right after Step 2
+4. Click **Apply** and note your Render HTTPS URL (e.g., `https://briefready-api.onrender.com`).
 5. Verify: `https://<your-render-url>/api/health` returns `{"status":"ok", "gemini_configured": true, ...}`.
 
 *Alternative Docker deploy (Render / AWS / Cloud Run):* `backend/Dockerfile` builds a lean, non-root `python:3.12-slim` container using `requirements.txt` only (with `backend/.dockerignore` blocking `.env` and test files).
@@ -292,13 +292,21 @@ docker build -t briefready-api ./backend
 docker run -p 8000:8000 -e GEMINI_API_KEY="your_key" -e ALLOWED_ORIGINS="https://your-frontend.vercel.app" briefready-api
 ```
 
-### Step 2 — Frontend → Vercel
-1. In Vercel, import `likhithachakka/briefready`.
-2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**).
-3. Add environment variable:
-   - `VITE_API_BASE_URL`: `https://<your-render-url>` (**no trailing slash**, must use `https://`).
-4. Deploy — `frontend/vercel.json` configures SPA rewrites and HTTPS security headers.
-5. After getting the final Vercel domain, ensure `ALLOWED_ORIGINS` on Render matches it exactly, then run a live smoke test from the Vercel UI.
+### Step 2 — Frontend → Vercel (GitHub Integration + Auto-Deploy)
+1. In Vercel, sign in with GitHub and click **Add New → Project** → import `likhithachakka/briefready`.
+2. Configure:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** `Vite` (Build Command: `npm run build`, Output Directory: `dist`)
+   - **Production Branch:** `main` (auto-deploy enabled via `frontend/vercel.json`)
+3. Add **Environment Variable** (Production):
+   - `VITE_API_BASE_URL`: `https://<your-render-url>` (**no trailing slash**, must use `https://`)
+4. Click **Deploy** and note your Vercel HTTPS URL (e.g., `https://your-project.vercel.app`).
+5. **Back in Render:** update `ALLOWED_ORIGINS` to your exact Vercel HTTPS URL (`https://your-project.vercel.app`, no trailing slash) and trigger a manual redeploy once so CORS takes effect.
+
+### How Future Auto-Deployments Work
+- Every push to `main` touching `backend/` automatically triggers a **Render** backend deploy (via `autoDeployTrigger: commit` + `rootDir: backend`).
+- Every push to `main` automatically triggers a **Vercel** frontend deploy (via GitHub integration + `git.deploymentEnabled.main: true`).
+- Changes to `render.yaml` on `main` automatically sync in Render's Blueprint.
 
 ---
 

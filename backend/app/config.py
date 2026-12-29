@@ -26,8 +26,18 @@ class Settings:
         default_factory=lambda: os.getenv("GEMINI_API_KEY", "").strip()
     )
     gemini_model: str = field(
-        default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
-        or "gemini-3.8-flash"
+        default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+        or "gemini-3.5-flash-lite"
+    )
+    gemini_fallback_models: list[str] = field(
+        default_factory=lambda: [
+            m.strip()
+            for m in os.getenv(
+                "GEMINI_FALLBACK_MODELS",
+                "gemini-3.1-flash-lite,gemini-3.8-flash",
+            ).split(",")
+            if m.strip()
+        ]
     )
     allowed_origins: list[str] = field(
         default_factory=lambda: _parse_origins(

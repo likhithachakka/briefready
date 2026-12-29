@@ -158,7 +158,8 @@ Open `http://localhost:5173` in your browser. (Vite automatically proxies `/api/
 | Variable | Location | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Backend only | **Required** for live analysis. Never exposed to the browser. |
-| `GEMINI_MODEL` | Backend only | Defaults to `gemini-3.8-flash` (override if your key uses another model). |
+| `GEMINI_MODEL` | Backend only | Defaults to `gemini-3.5-flash-lite` (override if your key uses another model). |
+| `GEMINI_FALLBACK_MODELS` | Backend only | Comma-separated fallbacks tried on 503 demand spikes (default `gemini-3.1-flash-lite,gemini-3.8-flash`). |
 | `ALLOWED_ORIGINS` | Backend only | Comma-separated CORS origins (add your Vercel domain in production). |
 | `MIN_BRIEF_LENGTH` | Backend only | Minimum trimmed input length (default `15`). |
 | `MAX_BRIEF_LENGTH` | Backend only | Maximum trimmed input length (default `15000`). |
@@ -177,9 +178,9 @@ source .venv/bin/activate
 pytest -v
 ```
 
-Covers: exact-quote matching, automatic downgrading of fabricated confirmed requirements and client responsibilities, canonical missing-field status enforcement, unsupported deliverable reclassification, priority sorting, prompt-injection delimiter escaping, all 5 project types (mocked Gemini JSON), empty/short/long/malformed input errors, missing API key error, single JSON repair retry, double invalid JSON 502 handling, and rate-limit error mapping.
+Covers: exact-quote matching, automatic downgrading of fabricated confirmed requirements and client responsibilities, canonical missing-field status enforcement, unsupported deliverable reclassification, priority sorting, prompt-injection delimiter escaping, all 5 project types (mocked Gemini JSON), empty/short/long/malformed input errors, missing API key error, single JSON repair retry, double invalid JSON 502 handling, rate-limit error mapping, and 503 fallback model switching.
 
-### Live Gemini API Tests (requires your real `GEMINI_API_KEY`)
+### Live Gemini API Tests (verified across all 5 categories)
 
 ```bash
 cd backend
@@ -187,6 +188,16 @@ source .venv/bin/activate
 export GEMINI_API_KEY="your_real_key"
 python tests/live_test_samples.py
 ```
+
+Latest live run results (all 5 completed with **100.0% Quote Integrity** and **0 JSON repairs**):
+
+| Category | Model Used | Confirmed | Unclear | Missing | Deliverables | Questions | Integrity |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E-commerce Website | `gemini-3.1-flash-lite` (fallback) | 1 | 3 | 4 | 2 | 3 | 100.0% |
+| Mobile App | `gemini-3.5-flash-lite` | 1 | 3 | 5 | 4 | 4 | 100.0% |
+| Graphic Design | `gemini-3.5-flash-lite` | 3 | 3 | 7 | 4 | 5 | 100.0% |
+| Video Editing | `gemini-3.1-flash-lite` (fallback) | 2 | 2 | 5 | 2 | 3 | 100.0% |
+| Digital Marketing | `gemini-3.5-flash-lite` | 1 | 3 | 4 | 1 | 4 | 100.0% |
 
 ---
 

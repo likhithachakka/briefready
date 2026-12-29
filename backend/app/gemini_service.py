@@ -48,6 +48,14 @@ def _parse_analysis_json(raw_text: str) -> GeminiBriefAnalysis:
     return GeminiBriefAnalysis.model_validate(data)
 
 
+def _is_transient_capacity_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(
+        tok in msg
+        for tok in ("503", "unavailable", "high demand", "overloaded", "try again later")
+    )
+
+
 def _map_sdk_exception(exc: Exception) -> BriefReadyServiceError:
     """Translate Gemini SDK exceptions into safe, understandable errors."""
     msg = str(exc).lower()
@@ -63,13 +71,19 @@ def _map_sdk_exception(exc: Exception) -> BriefReadyServiceError:
             code="API_AUTH_ERROR",
             status_code=502,
         )
+    if _is_transient_capacity_error(exc):
+        return BriefReadyServiceError(
+            "The AI model is temporarily experiencing high demand. Please try again in a few moments.",
+            code="AI_UNAVAILABLE",
+            status_code=503,
+        )
     if any(tok in msg for tok in ("timeout", "timed out", "deadline", "deadline_exceeded")):
         return BriefReadyServiceError(
             "The AI analysis timed out. Please try again or shorten very long client messages.",
             code="AI_TIMEOUT",
             status_code=504,
         )
-    if any(tok in msg for tok in ("not found", "404", "model")):
+    if any(tok in msg for tok in ("not found", "404", "is not supported")):
         return BriefReadyServiceError(
             "The configured Gemini model could not be accessed. Check GEMINI_MODEL in your backend environment.",
             code="MODEL_NOT_FOUND",
@@ -91,11 +105,11 @@ def _map_sdk_exception(exc: Exception) -> BriefReadyServiceError:
 def analyze_with_gemini(
     client_message: str,
     settings: Settings,
-) -> Tuple[GeminiBriefAnalysis, bool]:
+) -> Tuple[GeminiBriefAnalysis, bool, str]:
     """Call Google Gemini to produce a validated `GeminiBriefAnalysis`.
 
     Returns:
-        Tuple of (parsed_analysis, repaired_json_flag).
+        Tuple of (parsed_analysis, repaired_json_flag, model_used).
     """
     if not settings.is_gemini_configured:
         raise BriefReadyServiceError(
@@ -126,19 +140,36 @@ def analyze_with_gemini(
 
     user_prompt = build_user_prompt(client_message)
 
-    try:
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=user_prompt,
-            config=config,
-        )
-    except Exception as exc:
-        raise _map_sdk_exception(exc) from exc
+    candidates = [settings.gemini_model] + [
+        m for m in settings.gemini_fallback_models if m != settings.gemini_model
+    ]
+
+    response = None
+    model_used = settings.gemini_model
+    last_exc: Exception | None = None
+
+    for candidate in candidates:
+        try:
+            response = client.models.generate_content(
+                model=candidate,
+                contents=user_prompt,
+                config=config,
+            )
+            model_used = candidate
+            break
+        except Exception as exc:
+            last_exc = exc
+            if _is_transient_capacity_error(exc):
+                continue
+            raise _map_sdk_exception(exc) from exc
+
+    if response is None:
+        raise _map_sdk_exception(last_exc or RuntimeError("AI service unavailable"))
 
     raw_text = getattr(response, "text", None) or ""
 
     try:
-        return _parse_analysis_json(raw_text), False
+        return _parse_analysis_json(raw_text), False, model_used
     except (json.JSONDecodeError, ValidationError, ValueError) as first_error:
         # Single cautious repair retry as planned in Round 1 architecture
         repair_prompt = build_repair_prompt(
@@ -148,7 +179,7 @@ def analyze_with_gemini(
         )
         try:
             repair_response = client.models.generate_content(
-                model=settings.gemini_model,
+                model=model_used,
                 contents=repair_prompt,
                 config=config,
             )
@@ -157,7 +188,7 @@ def analyze_with_gemini(
 
         repair_text = getattr(repair_response, "text", None) or ""
         try:
-            return _parse_analysis_json(repair_text), True
+            return _parse_analysis_json(repair_text), True, model_used
         except (json.JSONDecodeError, ValidationError, ValueError) as second_error:
             raise BriefReadyServiceError(
                 "The AI returned an invalid response format twice in a row. Please try analyzing again.",

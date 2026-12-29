@@ -57,9 +57,10 @@ def main() -> int:
     print(f"Running {len(SAMPLES)} live tests with model: {settings.gemini_model}\n")
     for label, text in SAMPLES:
         print(f"=== {label} ===")
-        raw, repaired = analyze_with_gemini(text, settings)
-        result = validate_and_enrich_analysis(text, raw, settings.gemini_model, repaired)
+        raw, repaired, model_used = analyze_with_gemini(text, settings)
+        result = validate_and_enrich_analysis(text, raw, model_used, repaired)
         vs = result.verification_summary
+        print(f"  Model Used:         {vs.model_used}")
         print(f"  Detected Type:      {result.project_type}")
         print(f"  Confirmed Reqs:     {len(result.confirmed_requirements)}")
         print(f"  Unclear Reqs:       {len(result.unclear_requirements)} (downgraded: {vs.downgraded_count})")

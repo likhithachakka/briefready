@@ -123,7 +123,7 @@ def analyze_brief(payload: AnalyzeRequest):
         )
 
     try:
-        raw_analysis, repaired_json = analyze_with_gemini(trimmed, current)
+        raw_analysis, repaired_json, model_used = analyze_with_gemini(trimmed, current)
     except BriefReadyServiceError as exc:
         return JSONResponse(
             status_code=exc.status_code,
@@ -136,7 +136,7 @@ def analyze_brief(payload: AnalyzeRequest):
     validated = validate_and_enrich_analysis(
         original_request=original_message,
         raw=raw_analysis,
-        model_used=current.gemini_model,
+        model_used=model_used,
         repaired_json=repaired_json,
     )
     return validated

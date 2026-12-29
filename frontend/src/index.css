@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: #f6f7f9;
+    color: #0f172a;
+  }
+
+  button:focus-visible,
+  textarea:focus-visible,
+  input:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .surface-card {
+    @apply bg-white border border-slate-200/90 rounded-2xl shadow-card;
+  }
+
+  .evidence-quote {
+    @apply font-mono text-[13px] leading-relaxed bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 text-slate-800;
+  }
+
+  .editable-input {
+    @apply w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-slate-900 transition-colors hover:border-slate-200 hover:bg-slate-50/70 focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.28s ease-out forwards;
+}

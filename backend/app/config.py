@@ -8,14 +8,27 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(dotenv_path=ENV_PATH)
 
 
 def _parse_origins(raw: str) -> list[str]:
     origins = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
     return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+        return value if value > 0 else default
+    except ValueError:
+        return default
 
 
 @dataclass(frozen=True)
@@ -48,13 +61,13 @@ class Settings:
         )
     )
     min_brief_length: int = field(
-        default_factory=lambda: int(os.getenv("MIN_BRIEF_LENGTH", "15"))
+        default_factory=lambda: _env_int("MIN_BRIEF_LENGTH", 15)
     )
     max_brief_length: int = field(
-        default_factory=lambda: int(os.getenv("MAX_BRIEF_LENGTH", "15000"))
+        default_factory=lambda: _env_int("MAX_BRIEF_LENGTH", 15000)
     )
     gemini_timeout_seconds: int = field(
-        default_factory=lambda: int(os.getenv("GEMINI_TIMEOUT_SECONDS", "45"))
+        default_factory=lambda: _env_int("GEMINI_TIMEOUT_SECONDS", 45)
     )
 
     @property

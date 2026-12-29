@@ -95,23 +95,51 @@ def validate_and_enrich_analysis(
     downgraded_count = 0
     verified_unclear_count = 0
     deliverables_reclassified_count = 0
+    unclear_counter = 1
+    obj_counter = 1
 
-    # 1. Verify confirmed objectives
-    for idx, obj in enumerate(raw.confirmed_objectives, start=1):
+    # 1. Verify confirmed objectives — downgrade unverified ones to Unclear
+    for obj in raw.confirmed_objectives:
+        total_confirmed_checked += 1
         quote = _strip_outer_quotes(obj.evidence_quote)
-        verified = is_quote_in_source(quote, original_request)
-        confirmed_objectives.append(
-            ValidatedObjective(
-                id=f"obj-{idx}",
-                objective=obj.objective.strip(),
-                evidence_quote=quote,
-                evidence_verified=verified,
+        if is_quote_in_source(quote, original_request):
+            verified_confirmed_count += 1
+            confirmed_objectives.append(
+                ValidatedObjective(
+                    id=f"obj-{obj_counter}",
+                    objective=obj.objective.strip(),
+                    evidence_quote=quote,
+                    evidence_verified=True,
+                )
             )
-        )
+            obj_counter += 1
+        else:
+            downgraded_count += 1
+            unclear_requirements.append(
+                ValidatedUnclearRequirement(
+                    id=f"unc-{unclear_counter}",
+                    term_or_phrase=f"Objective: {obj.objective.strip()}",
+                    evidence_quote=quote or "(no verifiable quote provided)",
+                    why_unclear=(
+                        "This objective was flagged by the AI as confirmed, but the supporting "
+                        "quote does not match the client's original wording verbatim."
+                    ),
+                    needs_clarification=(
+                        f"Confirm directly with the client whether '{obj.objective.strip()}' "
+                        "is an agreed project objective."
+                    ),
+                    evidence_verified=False,
+                    downgraded_from_confirmed=True,
+                    verification_note=(
+                        "Automatically downgraded from Confirmed Objectives to Unclear because "
+                        "the exact quote was not found in the input."
+                    ),
+                )
+            )
+            unclear_counter += 1
 
     # 2. Verify confirmed requirements — downgrade unverified items to Unclear
     req_counter = 1
-    unclear_counter = 1
     verified_confirmed_quotes: list[str] = []
     verified_confirmed_texts: list[str] = []
 
@@ -314,7 +342,7 @@ def validate_and_enrich_analysis(
         ],
     )
 
-    # 9. Compute honest Evidence Integrity Score
+    # 9. Compute honest Evidence Integrity Score (objectives + requirements + responsibilities)
     total_checked_with_resp = total_confirmed_checked + len(raw.client_responsibilities)
     verified_total = verified_confirmed_count + len(client_responsibilities)
     if total_checked_with_resp > 0:
@@ -323,7 +351,7 @@ def validate_and_enrich_analysis(
         integrity_score = 100.0
 
     checks_performed.append(
-        f"Exact-quote check run on {total_checked_with_resp} confirmed/responsibility claim(s)."
+        f"Exact-quote check run on {total_checked_with_resp} confirmed objective/requirement/responsibility claim(s)."
     )
     if downgraded_count > 0:
         checks_performed.append(

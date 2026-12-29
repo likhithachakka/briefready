@@ -117,27 +117,40 @@ Freelancer pastes raw brief
 
 ### Backend Setup
 
+**Mac / Linux:**
 ```bash
 cd backend
 python3 -m venv .venv
-source .venv/bin/activate        # On Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+```
+
+**Windows (PowerShell):**
+```powershell
+cd backend
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
 Edit `backend/.env` and add your real key:
 
 ```env
 GEMINI_API_KEY=your_actual_gemini_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-3.8-flash
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-Start the backend server:
+Start the backend server (run from inside the `backend/` directory):
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+*(You can add `--reload` during active development; omit it on Windows if Python 3.13 drops a socket with `ERR_EMPTY_RESPONSE`.)*
 
 Verify health: `http://127.0.0.1:8000/api/health`
 

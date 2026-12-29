@@ -130,9 +130,36 @@ def test_hallucinated_confirmed_requirement_is_downgraded():
     # Questions sorted High -> Medium -> Low
     assert [q.priority for q in result.clarification_questions] == ["High", "Medium", "Low"]
 
-    # Integrity score reflects 1 verified out of 3 checked claims (33.3%)
-    assert result.verification_summary.total_confirmed_checked == 3
-    assert result.verification_summary.verified_confirmed_count == 1
+    # Integrity score reflects 2 verified (1 objective + 1 req) out of 4 checked claims (50.0%)
+    assert result.verification_summary.total_confirmed_checked == 4
+    assert result.verification_summary.verified_confirmed_count == 2
     assert result.verification_summary.downgraded_count == 2
-    assert result.verification_summary.evidence_integrity_score == 33.3
+    assert result.verification_summary.evidence_integrity_score == 50.0
     assert result.verification_summary.deliverables_reclassified_count == 1
+
+
+def test_unverified_objective_is_downgraded():
+    source = "Need a logo and banner for my coffee shop opening soon."
+    raw = GeminiBriefAnalysis(
+        project_type="Graphic Design",
+        project_overview="Logo and banner for coffee shop.",
+        confirmed_objectives=[
+            RawObjective(
+                objective="Launch online store",
+                evidence_quote="sell coffee beans worldwide",  # FABRICATED!
+            )
+        ],
+        confirmed_requirements=[],
+        unclear_requirements=[],
+        missing_decisions=[],
+        deliverables_checklist=[],
+        clarification_questions=[],
+        client_responsibilities=[],
+        draft_project_brief=_base_brief(),
+    )
+    result = validate_and_enrich_analysis(source, raw, model_used="test-model")
+    assert len(result.confirmed_objectives) == 0
+    assert len(result.unclear_requirements) == 1
+    assert result.unclear_requirements[0].downgraded_from_confirmed is True
+    assert result.verification_summary.downgraded_count == 1
+    assert result.verification_summary.evidence_integrity_score == 0.0

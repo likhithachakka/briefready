@@ -29,7 +29,9 @@ export default function ConfirmedRequirementsCard({
         </div>
         <CopyButton
           label="Copy Confirmed"
-          getText={() => formatConfirmedRequirements(objectives, requirements)}
+          getText={() =>
+            formatConfirmedRequirements(objectives, requirements, responsibilities)
+          }
           onCopied={onCopied}
         />
       </div>

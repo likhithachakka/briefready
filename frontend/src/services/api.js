@@ -41,11 +41,15 @@ export async function analyzeClientBrief(clientMessage) {
     }
 
     if (!response.ok) {
+      const isProxyDown =
+        !payload && [500, 502, 503, 504].includes(response.status);
       const errMessage =
         payload?.error ||
-        `Request failed (status ${response.status}). Please try again in a moment.`;
+        (isProxyDown
+          ? "Could not reach the BriefReady backend server. Make sure FastAPI is running on http://127.0.0.1:8000 (or check VITE_API_BASE_URL in frontend/.env)."
+          : `Request failed (status ${response.status}). Please try again in a moment.`);
       const error = new Error(errMessage);
-      error.code = payload?.code || "REQUEST_FAILED";
+      error.code = payload?.code || (isProxyDown ? "BACKEND_UNREACHABLE" : "REQUEST_FAILED");
       error.status = response.status;
       throw error;
     }

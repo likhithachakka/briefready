@@ -74,7 +74,9 @@ export default function App() {
         code: err.code || "ERROR",
       });
       if (err.code === "MISSING_API_KEY") setBackendStatus("missing_key");
-      if (err.code === "NETWORK_ERROR") setBackendStatus("offline");
+      if (err.code === "NETWORK_ERROR" || err.code === "BACKEND_UNREACHABLE") {
+        setBackendStatus("offline");
+      }
     } finally {
       setIsLoading(false);
     }

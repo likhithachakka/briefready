@@ -2,7 +2,11 @@
  * Pure formatting helpers for clean copy-to-clipboard output.
  */
 
-export function formatConfirmedRequirements(objectives = [], requirements = []) {
+export function formatConfirmedRequirements(
+  objectives = [],
+  requirements = [],
+  responsibilities = []
+) {
   const lines = ["CONFIRMED REQUIREMENTS & OBJECTIVES", ""];
   if (objectives.length > 0) {
     lines.push("Confirmed Objectives:");
@@ -14,16 +18,24 @@ export function formatConfirmedRequirements(objectives = [], requirements = []) 
   }
   if (requirements.length === 0) {
     lines.push("No explicitly confirmed requirements identified yet.");
-    return lines.join("\n");
+  } else {
+    lines.push("Confirmed Requirements:");
+    requirements.forEach((r, i) => {
+      lines.push(`${i + 1}. ${r.requirement}`);
+      lines.push(`   Evidence: "${r.evidence_quote}"`);
+      if (r.explanation) {
+        lines.push(`   Note: ${r.explanation}`);
+      }
+    });
   }
-  lines.push("Confirmed Requirements:");
-  requirements.forEach((r, i) => {
-    lines.push(`${i + 1}. ${r.requirement}`);
-    lines.push(`   Evidence: "${r.evidence_quote}"`);
-    if (r.explanation) {
-      lines.push(`   Note: ${r.explanation}`);
-    }
-  });
+  if (responsibilities.length > 0) {
+    lines.push("");
+    lines.push("Explicit Client Responsibilities:");
+    responsibilities.forEach((r, i) => {
+      lines.push(`${i + 1}. ${r.responsibility}`);
+      lines.push(`   Evidence: "${r.evidence_quote}"`);
+    });
+  }
   return lines.join("\n");
 }
 

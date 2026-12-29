@@ -366,8 +366,8 @@ def build_pdf(output_path: str) -> None:
     )
     test_rows = [
         [Paragraph("Suite", tbl_head), Paragraph("Coverage", tbl_head), Paragraph("Result", tbl_head)],
-        [Paragraph("backend/tests/test_validator.py", tbl_text), Paragraph("Exact quote matching, fabricated claim downgrading, client responsibility downgrade, canonical missing status, deliverable reclassification, priority sorting, integrity score.", tbl_text), Paragraph("2/2 Passed", tbl_text)],
-        [Paragraph("backend/tests/test_api.py", tbl_text), Paragraph("5 project categories, input bounds, missing API key (503), prompt-injection escaping, JSON repair retry, double-failure 502, rate-limit 429, and 503 fallback model switching.", tbl_text), Paragraph("17/17 Passed", tbl_text)],
+        [Paragraph("backend/tests/test_validator.py", tbl_text), Paragraph("Exact quote matching, fabricated objective/requirement/responsibility downgrading, canonical missing status, deliverable reclassification, priority sorting, integrity score.", tbl_text), Paragraph("3/3 Passed", tbl_text)],
+        [Paragraph("backend/tests/test_api.py", tbl_text), Paragraph("5 project categories, input bounds, missing API key (503), prompt-injection escaping, JSON repair retry, double-failure 502, rate-limit 429, 503/504 fallback switching, blank env config safety.", tbl_text), Paragraph("19/19 Passed", tbl_text)],
         [Paragraph("Frontend Build (Vite)", tbl_text), Paragraph("Production JS/CSS compilation, Tailwind purge, React module bundling.", tbl_text), Paragraph("Passed (1.77s)", tbl_text)],
         [Paragraph("Live Gemini API (5 Briefs)", tbl_text), Paragraph("E-commerce (1/1), Mobile App (1/1), Graphic Design (3/3), Video Editing (2/2), Digital Marketing (1/1) — all 100.0% quote integrity, 0 JSON repairs.", tbl_text), Paragraph("5/5 Passed", tbl_text)],
     ]

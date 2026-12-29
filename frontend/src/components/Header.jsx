@@ -39,7 +39,7 @@ export default function Header({ backendStatus, hasResults }) {
           aria-label="BriefReady home"
         >
           <div className="w-8 h-8 rounded-lg bg-brand-700 flex items-center justify-center shadow-sm">
-            <ShieldCheck className="w-4.5 h-4.5 text-white" strokeWidth={2.2} />
+            <ShieldCheck className="w-[18px] h-[18px] text-white" strokeWidth={2.2} />
           </div>
           <div className="flex flex-col leading-tight">
             <span className="text-base font-bold tracking-tight text-slate-900">

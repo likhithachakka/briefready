@@ -307,3 +307,39 @@ def test_gemini_all_models_503_returns_ai_unavailable(monkeypatch):
 
     assert resp.status_code == 503
     assert resp.json()["code"] == "AI_UNAVAILABLE"
+
+
+def test_gemini_504_timeout_triggers_fallback_model(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-placeholder-not-real")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite")
+    message = "Create a modern website for my dental clinic with online appointment booking."
+    valid_payload = _sample_gemini_payload(
+        "Website Development",
+        "online appointment booking",
+        "modern website",
+        "Online appointment booking",
+    )
+
+    with patch("google.genai.Client") as mock_client_cls:
+        mock_client = mock_client_cls.return_value
+        mock_client.models.generate_content.side_effect = [
+            RuntimeError("504 DEADLINE_EXCEEDED: Deadline expired before operation could complete."),
+            SimpleNamespace(text=json.dumps(valid_payload)),
+        ]
+        resp = client.post("/api/analyze", json={"client_message": message})
+
+    assert resp.status_code == 200
+    assert resp.json()["verification_summary"]["model_used"] == "gemini-3.5-flash-lite"
+
+
+def test_blank_int_env_vars_do_not_crash(monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setenv("MIN_BRIEF_LENGTH", "")
+    monkeypatch.setenv("MAX_BRIEF_LENGTH", "   ")
+    monkeypatch.setenv("GEMINI_TIMEOUT_SECONDS", "not-a-number")
+    cfg = get_settings()
+    assert cfg.min_brief_length == 15
+    assert cfg.max_brief_length == 15000
+    assert cfg.gemini_timeout_seconds == 45

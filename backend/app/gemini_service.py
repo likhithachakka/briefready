@@ -56,6 +56,14 @@ def _is_transient_capacity_error(exc: Exception) -> bool:
     )
 
 
+def _is_timeout_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(
+        tok in msg
+        for tok in ("504", "timeout", "timed out", "deadline", "deadline_exceeded")
+    )
+
+
 def _map_sdk_exception(exc: Exception) -> BriefReadyServiceError:
     """Translate Gemini SDK exceptions into safe, understandable errors."""
     msg = str(exc).lower()
@@ -77,7 +85,7 @@ def _map_sdk_exception(exc: Exception) -> BriefReadyServiceError:
             code="AI_UNAVAILABLE",
             status_code=503,
         )
-    if any(tok in msg for tok in ("timeout", "timed out", "deadline", "deadline_exceeded")):
+    if _is_timeout_error(exc):
         return BriefReadyServiceError(
             "The AI analysis timed out. Please try again or shorten very long client messages.",
             code="AI_TIMEOUT",
@@ -100,6 +108,25 @@ def _map_sdk_exception(exc: Exception) -> BriefReadyServiceError:
         code="AI_SERVICE_ERROR",
         status_code=502,
     )
+
+
+def _generate_with_fallback(client, candidates: list[str], prompt: str, config):
+    """Try candidate Gemini models, falling back on transient 503/504 errors."""
+    last_exc: Exception | None = None
+    for candidate in candidates:
+        try:
+            response = client.models.generate_content(
+                model=candidate,
+                contents=prompt,
+                config=config,
+            )
+            return response, candidate
+        except Exception as exc:
+            last_exc = exc
+            if _is_transient_capacity_error(exc) or _is_timeout_error(exc):
+                continue
+            raise _map_sdk_exception(exc) from exc
+    raise _map_sdk_exception(last_exc or RuntimeError("AI service unavailable"))
 
 
 def analyze_with_gemini(
@@ -144,28 +171,7 @@ def analyze_with_gemini(
         m for m in settings.gemini_fallback_models if m != settings.gemini_model
     ]
 
-    response = None
-    model_used = settings.gemini_model
-    last_exc: Exception | None = None
-
-    for candidate in candidates:
-        try:
-            response = client.models.generate_content(
-                model=candidate,
-                contents=user_prompt,
-                config=config,
-            )
-            model_used = candidate
-            break
-        except Exception as exc:
-            last_exc = exc
-            if _is_transient_capacity_error(exc):
-                continue
-            raise _map_sdk_exception(exc) from exc
-
-    if response is None:
-        raise _map_sdk_exception(last_exc or RuntimeError("AI service unavailable"))
-
+    response, model_used = _generate_with_fallback(client, candidates, user_prompt, config)
     raw_text = getattr(response, "text", None) or ""
 
     try:
@@ -177,14 +183,10 @@ def analyze_with_gemini(
             broken_output=raw_text,
             validation_error=str(first_error),
         )
-        try:
-            repair_response = client.models.generate_content(
-                model=model_used,
-                contents=repair_prompt,
-                config=config,
-            )
-        except Exception as exc:
-            raise _map_sdk_exception(exc) from exc
+        repair_candidates = [model_used] + [m for m in candidates if m != model_used]
+        repair_response, model_used = _generate_with_fallback(
+            client, repair_candidates, repair_prompt, config
+        )
 
         repair_text = getattr(repair_response, "text", None) or ""
         try:

@@ -86,11 +86,12 @@ export default function ProjectBriefCard({
                   <CopyButton
                     label="Copy"
                     variant="ghost"
-                    getText={() =>
-                      lines.length > 0
-                        ? `${title}\n${lines.map((l) => `- ${l}`).join("\n")}`
-                        : `${title}\n- ${empty}`
-                    }
+                    getText={() => {
+                      const nonEmpty = lines.map((l) => l.trim()).filter(Boolean);
+                      return nonEmpty.length > 0
+                        ? `${title}\n${nonEmpty.map((l) => `- ${l}`).join("\n")}`
+                        : `${title}\n- ${empty}`;
+                    }}
                     onCopied={onCopied}
                   />
                 </div>

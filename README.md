@@ -5,6 +5,10 @@
 Built for **Round 2 of HackTheFuture Hackathon by We Code Coders**  
 **Participant:** Chakka Likhitha (Solo) — Project Lead & Full-Stack / AI Integration Developer
 
+- **Live App (Vercel):** https://briefready-virid-five.vercel.app
+- **Live Backend API (Render):** https://briefready-api-xqxu.onrender.com/api/health
+- **Public Repository:** https://github.com/likhithachakka/briefready
+
 ---
 
 ## 1. The Problem
@@ -191,7 +195,7 @@ source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps
 pip install -r requirements-dev.txt
 ```
 
-### Automated Backend Tests (31 tests, no API key needed)
+### Automated Backend Tests (32 tests, no API key needed)
 
 ```bash
 pytest -v
@@ -262,7 +266,7 @@ Latest verified live run (all 7 completed via real Gemini API with **100.0% Quot
 - [x] Prompt-injection boundary defense & delimiter escaping verified live.
 - [x] API key strictly server-side; stateless MVP with no database or client-text logging.
 - [x] Deployment configs ready (`render.yaml`, `backend/Procfile`, `frontend/vercel.json`, `.env.example`).
-- [ ] Live HTTPS public URLs deployed & smoke-tested *(Phase 9 — pending deployment target sign-off)*.
+- [x] Live HTTPS public URLs deployed & smoke-tested (`https://briefready-virid-five.vercel.app` + `https://briefready-api-xqxu.onrender.com`).
 
 ---
 
@@ -320,7 +324,7 @@ docker run -p 8000:8000 -e GEMINI_API_KEY="your_key" -e ALLOWED_ORIGINS="https:/
 - Single retry JSON repair on malformed model responses & prompt-injection boundary defense.
 - All 7 mandatory analysis sections + inline editing, **Sync from edited cards**, interactive checklist checkboxes, add/delete custom items, and one-click copy buttons with toast feedback.
 - Dynamic `min`/`max` character limits synced from `/api/health`.
-- Automated backend (`31`) + frontend (`7`) test suites + 7-case live Gemini metrics script.
+- Automated backend (`32`) + frontend (`7`) test suites + 7-case live Gemini metrics script.
 - Deployment configs for Vercel and Render + updated Round 2 PDF report.
 
 ### Planned Round 3 Improvements (Future Proposals — Not Yet Built)
